@@ -1,0 +1,121 @@
+============================================
+RELATÓRIO DE INCIDENTE — IR-2026-002
+============================================
+Data: 09/05/2026
+Analista: Maurício
+Severidade: P1 — CRÍTICO
+Status: Contido
+
+============================================
+RESUMO EXECUTIVO
+============================================
+Na madrugada do dia 09/05/2026 às 03:47, o sistema
+de e-commerce sofreu um ataque em múltiplas etapas.
+O atacante realizou scan de diretórios, encontrou uma
+webshell ativa em /uploads/shell.php e acessou arquivo
+.env contendo credenciais. Com essas credenciais abriu
+sessão RDP, executou mimikatz para roubar senhas,
+criou backdoor e exportou 512KB de dados de clientes.
+Os logs foram apagados às 03:57 em tentativa de
+cobertura de rastros.
+
+============================================
+LINHA DO TEMPO
+============================================
+03:45:01  Reconhecimento — acesso à página inicial
+03:47:02  Início do scan de diretórios
+03:47:09  Webshell encontrada — /uploads/shell.php (200)
+03:47:58  Credenciais expostas — /.env acessado (200)
+03:48:10  Login WordPress com credenciais roubadas
+03:51:02  Painel administrativo acessado
+03:52:34  Login RDP bem-sucedido após 6 tentativas falhas
+03:53:10  mimikatz.exe executado — senhas roubadas
+03:53:44  Usuário backdoor "svc_update" criado
+03:53:48  svc_update adicionado ao grupo Administrators
+03:54:55  Acesso ao C$ — possível exfiltração de arquivos
+03:52:44  Export WordPress — 524.288 bytes exportados
+03:55:30  Tarefa agendada "WindowsUpdate" criada
+03:57:10  Logs de auditoria apagados
+
+============================================
+INDICADORES DE COMPROMETIMENTO (IOCs)
+============================================
+IP atacante:       203.0.113.42
+Webshell:          /uploads/shell.php
+Arquivo exposto:   /.env
+Usuário criado:    svc_update
+Processos:         mimikatz.exe, robocopy.exe, cmd.exe
+Tarefa agendada:   WindowsUpdate (falsa)
+Dados exportados:  524.288 bytes via /wp-admin/export.php
+Event IDs:         4625, 4624, 4672, 4688, 4720, 4732,
+                   4698, 5140, 1102
+
+============================================
+MITRE ATT&CK
+============================================
+T1595.002  Reconnaissance        Vulnerability Scanning
+T1505.003  Initial Access        Web Shell
+T1552.001  Credential Access     Credentials in Files
+T1078      Initial Access        Valid Accounts
+T1110.001  Credential Access     Password Guessing
+T1059.003  Execution             Windows Command Shell
+T1003.001  Credential Access     LSASS Memory (mimikatz)
+T1136.001  Persistence           Create Local Account
+T1098      Persistence           Account Manipulation
+T1053.005  Persistence           Scheduled Task
+T1021.002  Lateral Movement      SMB Admin Shares
+T1048      Exfiltration          Exfiltration Over Web
+T1070.001  Defense Evasion       Clear Windows Event Logs
+
+============================================
+IMPACTO
+============================================
+- Credenciais WordPress comprometidas
+- Senhas de todos usuários do servidor roubadas
+- 512KB de dados de clientes exportados
+- Possível violação de LGPD — notificação obrigatória
+  em até 72 horas para a ANPD
+
+============================================
+AÇÕES RECOMENDADAS
+============================================
+IMEDIATAS (hoje):
+[ ] Bloquear IP 203.0.113.42 no firewall
+[ ] Remover webshell /uploads/shell.php
+[ ] Remover usuário svc_update
+[ ] Deletar tarefa agendada WindowsUpdate falsa
+[ ] Resetar TODAS as senhas do sistema
+[ ] Revogar todas as sessões ativas
+
+CURTO PRAZO (esta semana):
+[ ] Remover ou proteger arquivo .env
+[ ] Atualizar WordPress e todos os plugins
+[ ] Restringir uploads — bloquear execução de .php
+[ ] Habilitar autenticação de dois fatores (2FA)
+[ ] Desabilitar RDP ou restringir por IP
+[ ] Contratar WAF (Web Application Firewall)
+
+MÉDIO PRAZO (este mês):
+[ ] Notificar clientes sobre possível vazamento
+[ ] Notificar ANPD conforme LGPD
+[ ] Auditoria completa de segurança
+[ ] Implementar SIEM permanente
+[ ] Treinamento de segurança para equipe
+
+============================================
+LIÇÕES APRENDIDAS
+============================================
+1. Webshell estava ativa em /uploads — pasta de upload
+   nunca deve executar arquivos PHP
+2. Arquivo .env exposto publicamente — deve ficar
+   fora do webroot ou bloqueado no .htaccess
+3. Senha do admin WordPress era fraca — 6 tentativas
+   foram suficientes para o brute force
+4. RDP exposto para internet — nunca deve ser público
+5. Sem monitoramento ativo — ataque durou 10 minutos
+   antes de qualquer detecção
+
+============================================
+Relatório elaborado por: Maurício
+Data: 09/05/2026
+============================================
